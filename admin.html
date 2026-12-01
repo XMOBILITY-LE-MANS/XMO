@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>XMOBILITY — Gestion des écrans visiteurs</title>
+<style>
+  :root{
+    --xmo:#009b67; --xmo-dark:#007a51; --xmo-soft:#e6f5ef;
+    --slate:#5b6f7a; --ink:#0f1a1f; --muted:#6b7c84; --line:#e3e8eb; --bg:#f5f7f8; --danger:#c0392b;
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; font-family:"Helvetica Neue", Helvetica, Arial, sans-serif; color:var(--ink); background:var(--bg); -webkit-font-smoothing:antialiased; }
+  header{ background:var(--ink); color:#fff; padding:16px 28px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .wm{ font-weight:700; letter-spacing:.08em; font-size:18px; }
+  .wm b{ color:var(--xmo); }
+  .wm small{ font-weight:300; letter-spacing:.2em; font-size:11px; color:#9fb1b9; margin-left:8px; }
+  header nav{ display:flex; gap:10px; align-items:center; }
+  header a, header button{ color:#cfe0e6; font-size:13px; text-decoration:none; background:none; border:1px solid rgba(255,255,255,.2); border-radius:999px; padding:7px 14px; cursor:pointer; font-family:inherit; }
+  header a:hover, header button:hover{ border-color:var(--xmo); color:#fff; }
+
+  .wrap{ max-width:1200px; margin:0 auto; padding:28px; display:grid; grid-template-columns: 440px 1fr; gap:28px; align-items:start; }
+  @media (max-width: 920px){ .wrap{ grid-template-columns:minmax(0,1fr); padding:16px; } }
+  @media (max-width: 560px){
+    header{ padding:12px 16px; }
+    .wm small{ display:none; }
+    header a, header button{ padding:6px 10px; font-size:12px; }
+    .card{ padding:18px; }
+    .item{ flex-wrap:wrap; }
+    .item .ops{ width:100%; justify-content:flex-end; }
+  }
+  .card{ background:#fff; border:1px solid var(--line); border-radius:14px; padding:24px; }
+  h2{ margin:0 0 4px; font-size:19px; }
+  .sub{ margin:0 0 20px; color:var(--muted); font-size:13px; }
+
+  label{ display:block; font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--slate); margin:14px 0 6px; }
+  label .opt{ text-transform:none; font-weight:400; letter-spacing:0; color:var(--muted); }
+  input[type=text], input[type=url], input[type=date], input[type=time], input[type=password]{
+    width:100%; padding:11px 12px; font-size:15px; font-family:inherit; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink);
+  }
+  input:focus{ outline:none; border-color:var(--xmo); box-shadow:0 0 0 3px var(--xmo-soft); }
+  .row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+  .drops{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:6px; }
+  .drop{ position:relative; border:1.5px dashed #c9d3d8; border-radius:12px; padding:14px 10px; text-align:center; cursor:pointer; background:#fbfcfc; min-height:150px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; transition:border-color .2s, background .2s; }
+  .drop:hover, .drop.over{ border-color:var(--xmo); background:var(--xmo-soft); }
+  .drop input{ position:absolute; inset:0; opacity:0; cursor:pointer; }
+  .drop .t{ font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--slate); }
+  .drop .h{ font-size:12px; color:var(--muted); }
+  .prev-photo{ width:86px; height:86px; border-radius:50%; object-fit:cover; border:3px solid var(--xmo); display:none; }
+  .prev-logo{ max-width:140px; max-height:64px; object-fit:contain; display:none; }
+  .reuse{ margin-top:8px; font-size:13px; color:var(--xmo-dark); display:none; align-items:center; gap:8px; }
+  .reuse img{ height:22px; max-width:70px; object-fit:contain; }
+
+  .consent{ display:flex; gap:10px; align-items:flex-start; margin-top:18px; font-size:13px; color:var(--ink); line-height:1.4; cursor:pointer; text-transform:none; letter-spacing:0; font-weight:400; }
+  .consent input{ margin-top:3px; accent-color:var(--xmo); width:16px; height:16px; }
+
+  .actions{ display:flex; gap:10px; margin-top:22px; }
+  .btn{ appearance:none; border:none; border-radius:10px; padding:13px 18px; font-size:15px; font-weight:700; font-family:inherit; cursor:pointer; }
+  .btn.primary{ background:var(--xmo); color:#fff; flex:1; }
+  .btn.primary:hover{ background:var(--xmo-dark); }
+  .btn.ghost{ background:#eef2f3; color:var(--ink); }
+  .btn:disabled{ opacity:.55; cursor:wait; }
+
+  .tabs{ display:flex; gap:6px; margin-bottom:16px; }
+  .tabs button{ border:1px solid var(--line); background:#fff; border-radius:999px; padding:7px 14px; font-size:13px; cursor:pointer; font-family:inherit; color:var(--muted); }
+  .tabs button.on{ background:var(--ink); border-color:var(--ink); color:#fff; }
+  .day{ margin:18px 0 8px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--slate); display:flex; align-items:center; gap:8px; }
+  .day .today{ background:var(--xmo); color:#fff; border-radius:999px; padding:2px 8px; font-size:10px; }
+  .item{ display:flex; align-items:center; gap:14px; padding:12px; border:1px solid var(--line); border-radius:12px; margin-bottom:8px; background:#fff; }
+  .item .av{ display:block; width:48px; height:48px; border-radius:50%; object-fit:cover; background:#e9eef0; flex:none; }
+  .item .who{ flex:1; min-width:0; }
+  .item .who b{ display:block; font-size:15px; }
+  .item .who span{ display:block; font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .item .hr{ font-weight:700; color:var(--xmo-dark); font-size:14px; flex:none; }
+  .item .ops{ display:flex; gap:6px; flex:none; }
+  .item .ops button, .item .ops a{ border:1px solid var(--line); background:#fff; border-radius:8px; padding:7px 10px; font-size:12px; cursor:pointer; color:var(--ink); text-decoration:none; font-family:inherit; }
+  .item .ops .del{ color:var(--danger); }
+  .item .ops button:hover, .item .ops a:hover{ border-color:var(--xmo); }
+  .empty{ color:var(--muted); font-size:14px; padding:30px 0; text-align:center; }
+
+  .gate{ max-width:380px; margin:12vh auto; }
+  .toast{ position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:#fff; padding:12px 18px; border-radius:10px; font-size:14px; opacity:0; transition:all .3s; pointer-events:none; z-index:10; max-width:90vw; }
+  .toast.on{ opacity:1; transform:translateX(-50%); }
+  .toast.err{ background:var(--danger); }
+  .editing{ display:none; background:var(--xmo-soft); color:var(--xmo-dark); font-size:13px; padding:8px 12px; border-radius:8px; margin-bottom:6px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wm"><b>X</b>MOBILITY<small>ÉCRANS VISITEURS</small></div>
+  <nav id="nav" style="display:none">
+    <a id="lnkScreen" target="_blank" rel="noopener">Écran du jour ↗</a>
+    <button onclick="logout()">Se déconnecter</button>
+  </nav>
+</header>
+
+<!-- ============ ACCÈS ÉQUIPE ============ -->
+<section id="gate" class="card gate" style="display:none">
+  <h2>Accès équipe</h2>
+  <p class="sub">Saisis le code équipe XMOBILITY pour gérer les écrans visiteurs.</p>
+  <form onsubmit="login(event)">
+    <label for="code">Code équipe</label>
+    <input id="code" type="password" inputmode="numeric" autocomplete="off" required>
+    <div class="actions"><button class="btn primary" id="btnLogin">Entrer</button></div>
+  </form>
+</section>
+
+<!-- ============ APPLICATION ============ -->
+<main id="app" class="wrap" style="display:none">
+  <section class="card">
+    <h2 id="formTitle">Nouvelle visite</h2>
+    <p class="sub">La fiche apparaît automatiquement sur les TV le jour de la visite.</p>
+    <div class="editing" id="editing">Modification en cours — <a href="#" onclick="resetForm();return false;">annuler</a></div>
+
+    <form id="f" onsubmit="save(event)" autocomplete="off">
+      <input type="hidden" id="id">
+      <div class="row">
+        <div><label for="prenom">Prénom</label><input id="prenom" type="text" required></div>
+        <div><label for="nom">Nom</label><input id="nom" type="text" required></div>
+      </div>
+      <label for="fonction">Fonction <span class="opt">(facultatif)</span></label>
+      <input id="fonction" type="text" placeholder="Ex. Directrice Innovation">
+      <label for="entreprise">Entreprise</label>
+      <input id="entreprise" type="text" required oninput="checkLogoReuse()">
+      <label for="linkedin">Profil LinkedIn <span class="opt">(facultatif — affiché en QR code)</span></label>
+      <input id="linkedin" type="url" placeholder="https://www.linkedin.com/in/…" inputmode="url">
+      <div class="row">
+        <div><label for="date">Date de visite</label><input id="date" type="date" required></div>
+        <div><label for="heure">Heure</label><input id="heure" type="time" required step="300"></div>
+      </div>
+
+      <label>Visuels</label>
+      <div class="drops">
+        <div class="drop" id="dPhoto">
+          <img class="prev-photo" id="pPhoto" alt="">
+          <div class="t">Photo</div><div class="h" id="hPhoto">Glisser ou cliquer</div>
+          <input type="file" id="photo" accept="image/*" onchange="pick('photo')">
+        </div>
+        <div class="drop" id="dLogo">
+          <img class="prev-logo" id="pLogo" alt="">
+          <div class="t">Logo entreprise</div><div class="h" id="hLogo">PNG transparent idéal</div>
+          <input type="file" id="logo" accept="image/*" onchange="pick('logo')">
+        </div>
+      </div>
+      <label class="reuse" id="reuse"><input type="checkbox" id="reuseChk" checked> Réutiliser le logo déjà enregistré <img id="reuseImg" alt=""></label>
+
+      <label class="consent"><input type="checkbox" id="consent" required> Le visiteur a donné son accord pour l’affichage de sa photo et de son nom sur les écrans internes.</label>
+
+      <div class="actions">
+        <button class="btn ghost" type="button" onclick="resetForm()">Vider</button>
+        <button class="btn primary" id="btnSave">Enregistrer la visite</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Visites programmées</h2>
+    <p class="sub">Modifier, prévisualiser ou supprimer une fiche. Les visites passées sont effacées automatiquement après 30 jours.</p>
+    <div class="tabs"><button id="tUp" class="on" onclick="setTab('up')">À venir</button><button id="tPast" onclick="setTab('past')">Passées</button></div>
+    <div id="list"><div class="empty">Chargement…</div></div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ======================================================================
+ * CONFIGURATION — à renseigner une fois (même URL que dans ecran.html)
+ * ====================================================================== */
+const CONFIG = {
+  API_URL: 'COLLER_ICI_L_URL_APPS_SCRIPT',
+  SCREEN_URL: 'ecran.html'   // chemin de la page écran (même dossier)
+};
+
+/* ====================================================================== */
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k, v){ try { localStorage.setItem(k, v); } catch(e){} },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+let teamCode = store.get('xmo_team_code') || '';
+let visits = [], today = '', tab = 'up';
+const files = { photo: null, logo: null };
+let editingVisit = null;
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg, err){ const t = $('toast'); t.textContent = msg; t.className = 'toast on' + (err ? ' err' : ''); clearTimeout(t._h); t._h = setTimeout(() => t.className = 'toast', 3500); }
+function localToday(){ return new Intl.DateTimeFormat('fr-CA', { timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date()); }
+function longDate(iso){ const s = new Intl.DateTimeFormat('fr-FR', { weekday:'long', day:'numeric', month:'long', year:'numeric' }).format(new Date(iso + 'T12:00:00')); return s.charAt(0).toUpperCase() + s.slice(1); }
+
+/* ---------- API ---------- */
+async function api(action, extra){
+  const r = await fetch(CONFIG.API_URL, { method:'POST', body: JSON.stringify(Object.assign({ action, code: teamCode }, extra || {})) });
+  const d = await r.json();
+  if (d.auth === false) { logout(); throw new Error('Code équipe incorrect'); }
+  if (!d.ok) throw new Error(d.error || 'Erreur');
+  return d;
+}
+
+/* ---------- Accès ---------- */
+async function login(e){
+  e.preventDefault();
+  teamCode = $('code').value.trim();
+  $('btnLogin').disabled = true;
+  try { await api('login'); store.set('xmo_team_code', teamCode); enter(); }
+  catch(err){ toast(err.message, true); }
+  finally { $('btnLogin').disabled = false; }
+}
+function logout(){ store.del('xmo_team_code'); teamCode = ''; $('app').style.display = 'none'; $('nav').style.display = 'none'; $('gate').style.display = 'block'; }
+function enter(){
+  $('gate').style.display = 'none'; $('app').style.display = 'grid'; $('nav').style.display = 'flex';
+  $('lnkScreen').href = CONFIG.SCREEN_URL;
+  resetForm(); refresh();
+}
+
+/* ---------- Liste ---------- */
+async function refresh(){
+  try { const d = await api('list'); visits = d.visits || []; today = d.today || localToday(); renderList(); }
+  catch(err){ $('list').innerHTML = '<div class="empty">' + esc(err.message) + '</div>'; }
+}
+function setTab(t){ tab = t; $('tUp').className = t === 'up' ? 'on' : ''; $('tPast').className = t === 'past' ? 'on' : ''; renderList(); }
+function renderList(){
+  let list = visits.filter(v => tab === 'up' ? v.date >= today : v.date < today);
+  if (tab === 'past') list = list.reverse();
+  if (!list.length) { $('list').innerHTML = '<div class="empty">' + (tab === 'up' ? 'Aucune visite programmée.' : 'Aucune visite passée.') + '</div>'; return; }
+  let html = '', cur = '';
+  list.forEach(v => {
+    if (v.date !== cur) { cur = v.date; html += '<div class="day">' + esc(longDate(v.date)) + (v.date === today ? '<span class="today">Aujourd’hui · à l’écran</span>' : '') + '</div>'; }
+    const preview = CONFIG.SCREEN_URL + '?date=' + encodeURIComponent(v.date) + '&id=' + encodeURIComponent(v.id);
+    html += '<div class="item">' +
+      (v.thumbUrl ? '<img class="av" alt="" src="' + esc(v.thumbUrl) + '">' : '<span class="av"></span>') +
+      '<div class="who"><b>' + esc(v.prenom) + ' ' + esc(v.nom) + '</b><span>' + esc([v.fonction, v.entreprise].filter(Boolean).join(' · ')) + '</span></div>' +
+      '<div class="hr">' + esc(String(v.heure).replace(':', 'h')) + '</div>' +
+      '<div class="ops"><a href="' + esc(preview) + '" target="_blank" rel="noopener">Aperçu</a>' +
+      '<button onclick="edit(\'' + esc(v.id) + '\')">Modifier</button>' +
+      '<button class="del" onclick="del(\'' + esc(v.id) + '\')">Supprimer</button></div>' +
+    '</div>';
+  });
+  $('list').innerHTML = html;
+}
+
+/* ---------- Formulaire ---------- */
+function nextSlot(){ const d = new Date(); d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+function resetForm(){
+  $('f').reset(); $('id').value = ''; editingVisit = null; files.photo = files.logo = null;
+  $('date').value = localToday(); $('heure').value = nextSlot();
+  ['Photo','Logo'].forEach(k => { $('p' + k).style.display = 'none'; $('p' + k).src = ''; });
+  $('hPhoto').textContent = 'Glisser ou cliquer'; $('hLogo').textContent = 'PNG transparent idéal';
+  $('photo').required = true;
+  $('formTitle').textContent = 'Nouvelle visite'; $('editing').style.display = 'none';
+  $('btnSave').textContent = 'Enregistrer la visite';
+  $('reuse').style.display = 'none';
+}
+function edit(id){
+  const v = visits.find(x => x.id === id); if (!v) return;
+  resetForm(); editingVisit = v;
+  ['id','prenom','nom','fonction','entreprise','linkedin','date','heure'].forEach(k => $(k).value = v[k] || '');
+  $('consent').checked = true;
+  $('photo').required = false;
+  if (v.thumbUrl) { $('pPhoto').src = v.thumbUrl; $('pPhoto').style.display = 'block'; }
+  $('hPhoto').textContent = 'Cliquer pour remplacer';
+  $('formTitle').textContent = 'Modifier la visite'; $('editing').style.display = 'block';
+  $('btnSave').textContent = 'Mettre à jour';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  // Charge les visuels en pleine taille
+  api('get', { id }).then(d => {
+    if (!editingVisit || editingVisit.id !== id) return;
+    if (d.visit.photoUrl && !files.photo) { $('pPhoto').src = d.visit.photoUrl; $('pPhoto').style.display = 'block'; }
+    if (d.visit.logoUrl && !files.logo) { $('pLogo').src = d.visit.logoUrl; $('pLogo').style.display = 'block'; $('hLogo').textContent = 'Cliquer pour remplacer'; }
+  }).catch(() => {});
+}
+
+/* Propose de réutiliser le logo d'une visite précédente de la même entreprise */
+function findReusableLogo(){
+  const name = $('entreprise').value.trim().toLowerCase();
+  if (!name || files.logo || (editingVisit && editingVisit.logoId)) return null;
+  return visits.find(v => v.logoId && String(v.entreprise).trim().toLowerCase() === name) || null;
+}
+function checkLogoReuse(){
+  const m = findReusableLogo();
+  $('reuse').style.display = m ? 'flex' : 'none';
+  if (!m || checkLogoReuse._for === m.id) return;
+  checkLogoReuse._for = m.id; $('reuseImg').removeAttribute('src');
+  api('get', { id: m.id }).then(d => { if (checkLogoReuse._for === m.id && d.visit.logoUrl) $('reuseImg').src = d.visit.logoUrl; }).catch(() => {});
+}
+
+/* Lecture + redimensionnement côté navigateur (photos légères, chargement rapide sur les TV) */
+const MAX_B64 = 340000; // limite de stockage par image côté Google Sheet (≈ 250 Ko)
+function loadImg(file){
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Image illisible — essaie un JPG ou un PNG')); };
+    img.src = url;
+  });
+}
+function draw(img, max, type, quality, square){
+  let sw = img.naturalWidth || max, sh = img.naturalHeight || max, sx = 0, sy = 0;
+  if (square) { const s = Math.min(sw, sh); sx = (sw - s) / 2; sy = (sh - s) / 2; sw = sh = s; }
+  const r = Math.min(1, max / Math.max(sw, sh));
+  const w = Math.round(sw * r), h = Math.round(sh * r);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  if (type === 'image/jpeg') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); }
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+  return c.toDataURL(type, quality);
+}
+/* Lecture + compression côté navigateur (images légères, chargement rapide sur les TV) */
+async function readImage(file, kind){
+  const img = await loadImg(file);
+  let url;
+  if (kind === 'photo') {
+    for (const [max, q] of [[700, .85], [600, .8], [500, .75], [400, .7]]) { url = draw(img, max, 'image/jpeg', q); if (url.length < MAX_B64) break; }
+  } else {
+    url = draw(img, 500, 'image/png');                                   // PNG : garde la transparence
+    if (url.length >= MAX_B64) url = draw(img, 500, 'image/jpeg', .9);   // logo complexe : JPEG sur fond blanc
+    if (url.length >= MAX_B64) url = draw(img, 350, 'image/jpeg', .85);
+  }
+  if (url.length >= MAX_B64) throw new Error('Image trop lourde, essaie une version plus simple');
+  const out = { data: url.split(',')[1], mimeType: url.slice(5, url.indexOf(';')), preview: url };
+  if (kind === 'photo') out.thumb = draw(img, 96, 'image/jpeg', .8, true);
+  return out;
+}
+async function pick(kind){
+  const f = $(kind).files[0]; if (!f) return;
+  try {
+    const img = await readImage(f, kind);
+    files[kind] = img;
+    const p = $(kind === 'photo' ? 'pPhoto' : 'pLogo'); p.src = img.preview; p.style.display = 'block';
+    $(kind === 'photo' ? 'hPhoto' : 'hLogo').textContent = f.name;
+    if (kind === 'logo') checkLogoReuse();
+  } catch(err){ toast(err.message, true); $(kind).value = ''; }
+}
+// Glisser-déposer : effet visuel
+['dPhoto','dLogo'].forEach(id => {
+  const d = $(id);
+  d.addEventListener('dragover', () => d.classList.add('over'));
+  ['dragleave','drop'].forEach(ev => d.addEventListener(ev, () => d.classList.remove('over')));
+});
+
+async function save(e){
+  e.preventDefault();
+  const isNew = !$('id').value;
+  if (isNew && !files.photo) { toast('Ajoute la photo du visiteur', true); return; }
+  const visit = {};
+  ['id','prenom','nom','fonction','entreprise','linkedin','date','heure'].forEach(k => visit[k] = $(k).value.trim());
+  visit.consentement = $('consent').checked;
+  const reuse = findReusableLogo();
+  if (reuse && $('reuseChk').checked) visit.reuseLogoId = reuse.logoId;
+
+  $('btnSave').disabled = true; $('btnSave').textContent = 'Envoi…';
+  try {
+    await api('save', {
+      visit,
+      photo: files.photo ? { data: files.photo.data, mimeType: files.photo.mimeType, thumb: files.photo.thumb } : null,
+      logo: files.logo ? { data: files.logo.data, mimeType: files.logo.mimeType } : null
+    });
+    toast(isNew ? 'Visite enregistrée ✓ Elle s’affichera le jour J.' : 'Visite mise à jour ✓');
+    resetForm(); refresh();
+  } catch(err){ toast(err.message, true); }
+  finally { $('btnSave').disabled = false; if ($('btnSave').textContent === 'Envoi…') $('btnSave').textContent = isNew ? 'Enregistrer la visite' : 'Mettre à jour'; }
+}
+
+async function del(id){
+  const v = visits.find(x => x.id === id); if (!v) return;
+  if (!confirm('Supprimer la visite de ' + v.prenom + ' ' + v.nom + ' ?\nLa fiche disparaîtra des écrans et la photo sera supprimée.')) return;
+  try { await api('delete', { id }); toast('Visite supprimée'); if ($('id').value === id) resetForm(); refresh(); }
+  catch(err){ toast(err.message, true); }
+}
+
+/* ---------- Démarrage ---------- */
+if (teamCode) { api('login').then(enter).catch(() => logout()); } else { logout(); }
+</script>
+</body>
+</html>
