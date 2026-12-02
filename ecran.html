@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="config.js"></script>
 <title>XMOBILITY — Écran visiteurs</title>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
 <style>
   /* ============ COULEURS (remplacées par les réglages « Apparence » de l'application) ============ */
   :root{
@@ -224,17 +224,52 @@ var CONFIG = {
 
 /* ====================================================================== */
 var params = new URLSearchParams(location.search);
+
+/* ---------- Format forcé (?format=vertical | pivot | pivot-inverse) ----------
+   vertical      : affiche toujours la version 9:16 (bandes noires si l'écran est horizontal)
+   pivot         : TV tournée physiquement mais player resté en paysage → page tournée de 90°
+   pivot-inverse : idem, rotation dans l'autre sens (-90°)                                   */
+var FORMAT = params.get('format');
+var FRAMED = false;
+if (FORMAT && params.get('inner') !== '1') {
+  var landscape = window.innerWidth > window.innerHeight;
+  if (FORMAT === 'pivot' || FORMAT === 'pivot-inverse' || (FORMAT === 'vertical' && landscape)) {
+    FRAMED = true;
+    var inner = new URLSearchParams(location.search); inner.delete('format'); inner.set('inner', '1');
+    var fr = document.createElement('iframe');
+    fr.src = location.pathname + '?' + inner.toString();
+    fr.setAttribute('scrolling', 'no');
+    fr.style.cssText = 'position:fixed;border:0;background:#000;left:50%;top:50%;';
+    var place = function(){
+      var W = window.innerWidth, H = window.innerHeight;
+      if (FORMAT === 'vertical') {                       // cadre 9:16 centré
+        var h = H, w = Math.round(H * 9 / 16);
+        fr.style.width = w + 'px'; fr.style.height = h + 'px'; fr.style.transform = 'translate(-50%,-50%)';
+      } else {                                           // rotation de 90°
+        fr.style.width = H + 'px'; fr.style.height = W + 'px';
+        fr.style.transform = 'translate(-50%,-50%) rotate(' + (FORMAT === 'pivot' ? 90 : -90) + 'deg)';
+      }
+    };
+    document.addEventListener('DOMContentLoaded', function(){
+      document.body.innerHTML = ''; document.body.style.background = '#000';
+      document.body.appendChild(fr); place();
+    });
+    window.addEventListener('resize', place);
+  }
+}
 var DEMO = params.get('demo') === '1';
 var GUIDE = params.get('guide') === '1';        // gabarit des zones pour Canva
 var BLANK = params.get('blank') === '1';        // fond seul (base de template)
 var TRANSPARENT = params.get('transparent') === '1';
 var FORCED_DATE = params.get('date');
+var SCREEN_KEY = params.get('key') || '';
 var ONLY_ID = params.get('id');
 var visits = [], idx = 0, timer = null, lastSignature = '';
 var settings = { textTheme:'light', accent:'#009b67', showHeader:true, showFooter:true, showWelcome:true, version:0 };
 var bgs = { version:null, bg:'', idleBg:'' };
 
 var $ = function(id){ return document.getElementById(id); };
+function safeImg(u){ return /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(u || '') ? u : ''; }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function todayIso(){ return new Intl.DateTimeFormat('fr-CA', { timeZone: CONFIG.TIMEZONE, year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date()); }
 function longDate(iso){ var s = new Intl.DateTimeFormat('fr-FR', { weekday:'long', day:'numeric', month:'long' }).format(new Date(iso + 'T12:00:00')); return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -256,7 +291,7 @@ function applySettings(){
 }
 function setBackground(){
   var st = $('stage');
-  var img = (!visits.length && bgs.idleBg) ? bgs.idleBg : bgs.bg;
+  var img = safeImg((!visits.length && bgs.idleBg) ? bgs.idleBg : bgs.bg);
   st.classList.toggle('custom-bg', !!img);
   st.style.backgroundImage = img ? 'url("' + img + '")' : '';
 }
@@ -272,7 +307,7 @@ function renderBrand(){
 /* ---------- Données ---------- */
 function load(){
   if (GUIDE || BLANK || (DEMO && /COLLER_ICI/.test(CONFIG.API_URL))) { setVisits(GUIDE ? demoVisits().slice(0, 1) : BLANK ? [] : demoVisits()); return; }
-  var url = CONFIG.API_URL + '?action=screen' + (FORCED_DATE ? '&date=' + encodeURIComponent(FORCED_DATE) : '') +
+  var url = CONFIG.API_URL + '?action=screen&key=' + encodeURIComponent(SCREEN_KEY) + (FORCED_DATE ? '&date=' + encodeURIComponent(FORCED_DATE) : '') +
             '&bgv=' + encodeURIComponent(bgs.version == null ? '' : bgs.version) + '&t=' + Date.now();
   fetch(url, { cache:'no-store' })
     .then(function(r){ return r.json(); })
@@ -280,7 +315,7 @@ function load(){
       if (!d.ok) throw new Error(d.error);
       if (d.settings) {
         settings = d.settings;
-        if (d.bg !== undefined) { bgs = { version: d.settings.version, bg: d.bg || '', idleBg: d.idleBg || '', brandLogo: d.brandLogo || '' }; store('xmo_bgs', bgs); renderBrand(); }
+        if (d.bg !== undefined) { bgs = { version: d.settings.version, bg: safeImg(d.bg), idleBg: safeImg(d.idleBg), brandLogo: safeImg(d.brandLogo) }; store('xmo_bgs', bgs); renderBrand(); }
         applySettings();
       }
       store('xmo_visits', { date: d.date, visits: d.visits, settings: d.settings });
@@ -324,7 +359,7 @@ function renderIdle(){
   if (bgs.idleBg) { $('main').innerHTML = ''; return; } // fond « sans visite » personnalisé : image seule
   $('main').innerHTML =
     '<div class="slide on"><div class="idle">' +
-      (bgs.brandLogo ? '<img class="idle-logo" alt="XMOBILITY" src="' + bgs.brandLogo + '">' : '<h1><b>X</b>MOBILITY</h1><h2>LE MANS</h2>') +
+      (safeImg(bgs.brandLogo) ? '<img class="idle-logo" alt="XMOBILITY" src="' + esc(bgs.brandLogo) + '">' : '<h1><b>X</b>MOBILITY</h1><h2>LE MANS</h2>') +
       '<p>From prototype to industrialisation. <em>Carry the heritage, build the future!</em></p>' +
     '</div></div>';
 }
@@ -348,12 +383,12 @@ function buildSlide(v){
 
   el.innerHTML =
     '<div class="z z-photo" data-label="Photo"><div class="ring">' +
-      (v.photoUrl ? '<img alt="" src="' + esc(v.photoUrl) + '">' : '<div class="initials">' + esc(initials(v)) + '</div>') +
+      (safeImg(v.photoUrl) ? '<img alt="" src="' + esc(v.photoUrl) + '">' : '<div class="initials">' + esc(initials(v)) + '</div>') +
     '</div></div>' +
     '<div class="z z-name" data-label="Prénom / Nom"><span class="first">' + esc(v.prenom) + '</span><span class="last">' + esc(v.nom) + '</span></div>' +
     '<div class="z z-role" data-label="Fonction">' + esc(v.fonction || '') + '</div>' +
     '<div class="z z-company" data-label="Logo + entreprise">' +
-      (v.logoUrl ? '<div class="logo-tile"><img alt="" src="' + esc(v.logoUrl) + '"></div>' : '') +
+      (safeImg(v.logoUrl) ? '<div class="logo-tile"><img alt="" src="' + esc(v.logoUrl) + '"></div>' : '') +
       '<div class="company-name">' + esc(v.entreprise) + '</div>' +
     '</div>' +
     '<div class="z z-meta" data-label="Date / heure + QR LinkedIn">' +
@@ -440,6 +475,7 @@ function demoVisits(){
 }
 
 /* ---------- Démarrage ---------- */
+if (!FRAMED) {
 if (GUIDE) document.body.classList.add('guide');
 if (TRANSPARENT) { $('stage').classList.add('transparent', 'guide-only'); document.documentElement.style.background = document.body.style.background = 'transparent'; }
 var cached = store('xmo_bgs');
@@ -448,6 +484,7 @@ applySettings();
 renderBrand();
 load(); if (!GUIDE && !BLANK) setInterval(load, CONFIG.REFRESH_MINUTES * 60000);
 window.addEventListener('resize', function(){ fitText($('main').querySelectorAll('.slide')[idx]); });
+}
 </script>
 </body>
 </html>

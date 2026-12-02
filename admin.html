@@ -127,7 +127,7 @@
   <p class="sub">Saisis le code équipe XMOBILITY pour gérer les écrans visiteurs.</p>
   <form onsubmit="login(event)">
     <label for="code">Code équipe</label>
-    <input id="code" type="password" inputmode="numeric" autocomplete="off" required>
+    <input id="code" type="password" autocomplete="off" required>
     <div class="actions"><button class="btn primary" id="btnLogin">Entrer</button></div>
   </form>
 </section>
@@ -240,6 +240,9 @@
         <label>Éléments affichés</label>
         <label class="opt-row"><input type="checkbox" id="showHeader"> Titre « Bienvenue / Welcome » en haut</label>
         <label class="opt-row"><input type="checkbox" id="showFooter"> Logo XMOBILITY en bas</label>
+        <label for="screenUrl">Adresse à mettre dans Media 4 Display</label>
+        <div style="display:flex;gap:8px"><input id="screenUrl" type="text" readonly style="font-size:12px"><button class="btn ghost" type="button" onclick="copyScreenUrl()" style="padding:8px 12px;font-size:13px">Copier</button></div>
+        <p class="hint">Cette adresse contient la clé secrète de tes écrans : ne la partage pas en dehors de l’équipe.</p>
         <p class="hint">Avant le jour J, la fiche affiche la date de la visite (ex. « Samedi 29 novembre · 14h00 »). Le jour même, elle affiche automatiquement « Aujourd’hui · 14h00 ». Si ton visuel Canva contient déjà le titre ou le logo, décoche-les ici.</p>
         <div class="actions">
           <a class="btn ghost" id="lnkPreview" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Aperçu</a>
@@ -269,6 +272,7 @@ const store = {
   del(k){ try { localStorage.removeItem(k); } catch(e){} }
 };
 let teamCode = store.get('xmo_team_code') || '';
+let screenKey = '';
 let visits = [], today = '', tab = 'up', defaultDays = 3;
 const files = { photo: null, logo: null };
 let editingVisit = null;
@@ -287,21 +291,26 @@ async function api(action, extra){
   return d;
 }
 
+/* Lien écran avec la clé secrète (la clé n'est jamais écrite dans les fichiers publics) */
+function screenLink(q){ return CONFIG.SCREEN_URL + '?' + q + '&key=' + encodeURIComponent(screenKey); }
+function copyScreenUrl(){ const i = $('screenUrl'); i.select(); try { navigator.clipboard.writeText(i.value); } catch(e){ document.execCommand('copy'); } toast('Adresse copiée ✓'); }
+
 /* ---------- Accès ---------- */
 async function login(e){
   e.preventDefault();
   teamCode = $('code').value.trim();
   $('btnLogin').disabled = true;
-  try { await api('login'); store.set('xmo_team_code', teamCode); enter(); }
+  try { const d = await api('login'); screenKey = d.screenKey || ''; store.set('xmo_team_code', teamCode); enter(); }
   catch(err){ toast(err.message, true); }
   finally { $('btnLogin').disabled = false; }
 }
 function logout(){ store.del('xmo_team_code'); teamCode = ''; $('app').style.display = 'none'; $('nav').style.display = 'none'; $('gate').style.display = 'block'; }
 function enter(){
   $('gate').style.display = 'none'; $('app').style.display = 'grid'; $('nav').style.display = 'flex';
-  $('lnkScreen').href = CONFIG.SCREEN_URL;
+  $('lnkScreen').href = screenLink('format=vertical');
   resetForm(); refresh(); loadLook();
-  $('lnkPreview').href = CONFIG.SCREEN_URL + '?demo=1';
+  $('lnkPreview').href = screenLink('demo=1&format=vertical');
+  $('screenUrl').value = new URL(screenLink('format=vertical'), location.href).href;
 }
 
 /* ---------- Liste ---------- */
@@ -317,7 +326,7 @@ function renderList(){
   let html = '', cur = '';
   list.forEach(v => {
     if (v.date !== cur) { cur = v.date; html += '<div class="day">' + esc(longDate(v.date)) + (v.date === today ? '<span class="today">Aujourd’hui</span>' : '') + '</div>'; }
-    const preview = CONFIG.SCREEN_URL + '?date=' + encodeURIComponent(v.date) + '&id=' + encodeURIComponent(v.id);
+    const preview = screenLink('format=vertical&date=' + encodeURIComponent(v.date) + '&id=' + encodeURIComponent(v.id));
     html += '<div class="item">' +
       (v.thumbUrl ? '<img class="av" alt="" src="' + esc(v.thumbUrl) + '">' : '<span class="av"></span>') +
       '<div class="who"><b>' + esc(v.prenom) + ' ' + esc(v.nom) + diffusionBadge(v) + '</b><span>' + esc([v.fonction, v.entreprise].filter(Boolean).join(' · ')) + '</span></div>' +
@@ -546,7 +555,7 @@ async function saveLook(){
 }
 
 /* ---------- Démarrage ---------- */
-if (teamCode) { api('login').then(enter).catch(() => logout()); } else { logout(); }
+if (teamCode) { api('login').then(d => { screenKey = d.screenKey || ''; enter(); }).catch(() => logout()); } else { logout(); }
 </script>
 </body>
 </html>
