@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<script src="config.js"></script>
 <title>XMOBILITY — Gestion des écrans visiteurs</title>
 <style>
   :root{
@@ -39,6 +40,11 @@
   input[type=text], input[type=url], input[type=date], input[type=time], input[type=password]{
     width:100%; padding:11px 12px; font-size:15px; font-family:inherit; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink);
   }
+  select{ width:100%; padding:11px 12px; font-size:15px; font-family:inherit; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink); }
+  .badge{ display:inline-block; font-size:10px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; border-radius:999px; padding:2px 8px; margin-left:6px; vertical-align:2px; }
+  .item .who span.badge{ display:inline-block; font-size:10px; overflow:visible; }
+  .item .who span.badge.live{ background:var(--xmo); color:#fff; }
+  .item .who span.badge.soon{ background:#eef2f3; color:var(--slate); }
   input:focus{ outline:none; border-color:var(--xmo); box-shadow:0 0 0 3px var(--xmo-soft); }
   .row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 
@@ -84,6 +90,25 @@
   .toast{ position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:#fff; padding:12px 18px; border-radius:10px; font-size:14px; opacity:0; transition:all .3s; pointer-events:none; z-index:10; max-width:90vw; }
   .toast.on{ opacity:1; transform:translateX(-50%); }
   .toast.err{ background:var(--danger); }
+  .look{ grid-column:1 / -1; }
+  .look-grid{ display:grid; grid-template-columns: 1fr 1fr 1.2fr; gap:24px; align-items:start; }
+  @media (max-width: 920px){ .look-grid{ grid-template-columns:1fr; } }
+  .bgdrop{ position:relative; aspect-ratio:9/16; max-width:220px; border:1.5px dashed #c9d3d8; border-radius:12px; background:#fbfcfc center/cover no-repeat; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; text-align:center; cursor:pointer; overflow:hidden; }
+  .bgdrop:hover{ border-color:var(--xmo); }
+  .bgdrop input{ position:absolute; inset:0; opacity:0; cursor:pointer; }
+  .bgdrop.has .t, .bgdrop.has .h{ background:rgba(255,255,255,.85); padding:3px 8px; border-radius:6px; }
+  .bgdrop .t{ font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--slate); }
+  .bgdrop .h{ font-size:11px; color:var(--muted); }
+  .linkbtn{ background:none; border:none; color:var(--danger); font-size:12px; cursor:pointer; padding:6px 0; font-family:inherit; }
+  .opt-row{ display:flex; align-items:center; gap:10px; margin:10px 0; font-size:14px; cursor:pointer; text-transform:none; letter-spacing:0; font-weight:400; color:var(--ink); }
+  .opt-row input{ accent-color:var(--xmo); width:16px; height:16px; }
+  .seg{ display:flex; gap:6px; }
+  .seg label{ flex:1; margin:0; text-align:center; border:1px solid var(--line); border-radius:9px; padding:10px; cursor:pointer; text-transform:none; letter-spacing:0; font-size:13px; font-weight:400; color:var(--ink); }
+  .seg input{ display:none; }
+  .seg input:checked + span{ font-weight:700; }
+  .seg label:has(input:checked){ border-color:var(--xmo); background:var(--xmo-soft); }
+  input[type=color]{ width:54px; height:40px; border:1px solid var(--line); border-radius:9px; padding:3px; background:#fff; cursor:pointer; }
+  .hint{ font-size:12px; color:var(--muted); line-height:1.5; margin-top:12px; }
   .editing{ display:none; background:var(--xmo-soft); color:var(--xmo-dark); font-size:13px; padding:8px 12px; border-radius:8px; margin-bottom:6px; }
 </style>
 </head>
@@ -125,11 +150,22 @@
       <label for="entreprise">Entreprise</label>
       <input id="entreprise" type="text" required oninput="checkLogoReuse()">
       <label for="linkedin">Profil LinkedIn <span class="opt">(facultatif — affiché en QR code)</span></label>
-      <input id="linkedin" type="url" placeholder="https://www.linkedin.com/in/…" inputmode="url">
+      <input id="linkedin" type="text" placeholder="https://www.linkedin.com/in/…" inputmode="url">
       <div class="row">
         <div><label for="date">Date de visite</label><input id="date" type="date" required></div>
         <div><label for="heure">Heure</label><input id="heure" type="time" required step="300"></div>
       </div>
+      <label for="joursAvant">Diffusion sur les écrans</label>
+      <select id="joursAvant">
+        <option value="">Réglage par défaut</option>
+        <option value="0">Le jour J uniquement</option>
+        <option value="1">À partir de la veille</option>
+        <option value="2">2 jours avant</option>
+        <option value="3">3 jours avant</option>
+        <option value="4">4 jours avant</option>
+        <option value="5">5 jours avant</option>
+        <option value="7">1 semaine avant</option>
+      </select>
 
       <label>Visuels</label>
       <div class="drops">
@@ -161,6 +197,57 @@
     <div class="tabs"><button id="tUp" class="on" onclick="setTab('up')">À venir</button><button id="tPast" onclick="setTab('past')">Passées</button></div>
     <div id="list"><div class="empty">Chargement…</div></div>
   </section>
+
+  <section class="card look">
+    <h2>Apparence de l’écran</h2>
+    <p class="sub">Crée ton visuel dans Canva (format 1080 × 1920 px), exporte-le en PNG ou JPG et importe-le ici. Les infos du visiteur se placent automatiquement par-dessus.</p>
+    <div class="look-grid">
+      <div>
+        <label>Fond des fiches visiteurs</label>
+        <div class="bgdrop" id="bgBox"><div class="t">Fond visiteur</div><div class="h">1080 × 1920 px</div><input type="file" accept="image/*" onchange="pickBg('bg', this)"></div>
+        <button class="linkbtn" id="bgDel" onclick="removeBg('bg')" style="display:none">Retirer ce fond</button>
+      </div>
+      <div>
+        <label>Fond sans visite <span class="opt">(facultatif)</span></label>
+        <div class="bgdrop" id="idleBgBox"><div class="t">Écran neutre</div><div class="h">affiché seul, sans texte</div><input type="file" accept="image/*" onchange="pickBg('idleBg', this)"></div>
+        <button class="linkbtn" id="idleBgDel" onclick="removeBg('idleBg')" style="display:none">Retirer ce fond</button>
+        <label>Logo XMOBILITY <span class="opt">(bas de l’écran)</span></label>
+        <div class="drop" id="dBrand" style="min-height:96px;max-width:220px">
+          <img class="prev-logo" id="pBrand" alt="" style="background:#0a1316;padding:8px;border-radius:6px">
+          <div class="t">Logo</div><div class="h" id="hBrand">PNG transparent, version claire</div>
+          <input type="file" accept="image/*" onchange="pickBrand(this)">
+        </div>
+        <button class="linkbtn" id="brandDel" onclick="removeBrand()" style="display:none">Retirer le logo</button>
+      </div>
+      <div>
+        <label>Couleur des textes</label>
+        <div class="seg">
+          <label><input type="radio" name="theme" value="light"><span>Clairs (fond sombre)</span></label>
+          <label><input type="radio" name="theme" value="dark"><span>Foncés (fond clair)</span></label>
+        </div>
+        <label for="accent">Couleur d’accent</label>
+        <input type="color" id="accent" value="#009b67">
+        <label for="daysBefore">Diffusion par défaut des visites</label>
+        <select id="daysBefore">
+          <option value="0">Le jour J uniquement</option>
+          <option value="1">À partir de la veille</option>
+          <option value="2">2 jours avant</option>
+          <option value="3">3 jours avant</option>
+          <option value="4">4 jours avant</option>
+          <option value="5">5 jours avant</option>
+          <option value="7">1 semaine avant</option>
+        </select>
+        <label>Éléments affichés</label>
+        <label class="opt-row"><input type="checkbox" id="showHeader"> Titre « Bienvenue / Welcome » en haut</label>
+        <label class="opt-row"><input type="checkbox" id="showFooter"> Logo XMOBILITY en bas</label>
+        <p class="hint">Avant le jour J, la fiche affiche la date de la visite (ex. « Samedi 29 novembre · 14h00 »). Le jour même, elle affiche automatiquement « Aujourd’hui · 14h00 ». Si ton visuel Canva contient déjà le titre ou le logo, décoche-les ici.</p>
+        <div class="actions">
+          <a class="btn ghost" id="lnkPreview" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Aperçu</a>
+          <button class="btn primary" id="btnLook" onclick="saveLook()">Enregistrer l’apparence</button>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <div class="toast" id="toast"></div>
@@ -170,7 +257,7 @@
  * CONFIGURATION — à renseigner une fois (même URL que dans ecran.html)
  * ====================================================================== */
 const CONFIG = {
-  API_URL: 'https://script.google.com/macros/s/AKfycbwB3EZ3B44wgi-s1cpNrRDNSzWdT5ly7eTJlqVkhhe5uh4uCVFX09U_7udWm0vYeCE/exec',
+  API_URL: window.XMO_API_URL || 'COLLER_ICI_L_URL_APPS_SCRIPT',   // réglée dans config.js
   SCREEN_URL: 'ecran.html'   // chemin de la page écran (même dossier)
 };
 
@@ -182,7 +269,7 @@ const store = {
   del(k){ try { localStorage.removeItem(k); } catch(e){} }
 };
 let teamCode = store.get('xmo_team_code') || '';
-let visits = [], today = '', tab = 'up';
+let visits = [], today = '', tab = 'up', defaultDays = 3;
 const files = { photo: null, logo: null };
 let editingVisit = null;
 
@@ -213,7 +300,8 @@ function logout(){ store.del('xmo_team_code'); teamCode = ''; $('app').style.dis
 function enter(){
   $('gate').style.display = 'none'; $('app').style.display = 'grid'; $('nav').style.display = 'flex';
   $('lnkScreen').href = CONFIG.SCREEN_URL;
-  resetForm(); refresh();
+  resetForm(); refresh(); loadLook();
+  $('lnkPreview').href = CONFIG.SCREEN_URL + '?demo=1';
 }
 
 /* ---------- Liste ---------- */
@@ -228,11 +316,11 @@ function renderList(){
   if (!list.length) { $('list').innerHTML = '<div class="empty">' + (tab === 'up' ? 'Aucune visite programmée.' : 'Aucune visite passée.') + '</div>'; return; }
   let html = '', cur = '';
   list.forEach(v => {
-    if (v.date !== cur) { cur = v.date; html += '<div class="day">' + esc(longDate(v.date)) + (v.date === today ? '<span class="today">Aujourd’hui · à l’écran</span>' : '') + '</div>'; }
+    if (v.date !== cur) { cur = v.date; html += '<div class="day">' + esc(longDate(v.date)) + (v.date === today ? '<span class="today">Aujourd’hui</span>' : '') + '</div>'; }
     const preview = CONFIG.SCREEN_URL + '?date=' + encodeURIComponent(v.date) + '&id=' + encodeURIComponent(v.id);
     html += '<div class="item">' +
       (v.thumbUrl ? '<img class="av" alt="" src="' + esc(v.thumbUrl) + '">' : '<span class="av"></span>') +
-      '<div class="who"><b>' + esc(v.prenom) + ' ' + esc(v.nom) + '</b><span>' + esc([v.fonction, v.entreprise].filter(Boolean).join(' · ')) + '</span></div>' +
+      '<div class="who"><b>' + esc(v.prenom) + ' ' + esc(v.nom) + diffusionBadge(v) + '</b><span>' + esc([v.fonction, v.entreprise].filter(Boolean).join(' · ')) + '</span></div>' +
       '<div class="hr">' + esc(String(v.heure).replace(':', 'h')) + '</div>' +
       '<div class="ops"><a href="' + esc(preview) + '" target="_blank" rel="noopener">Aperçu</a>' +
       '<button onclick="edit(\'' + esc(v.id) + '\')">Modifier</button>' +
@@ -240,6 +328,17 @@ function renderList(){
     '</div>';
   });
   $('list').innerHTML = html;
+}
+
+/* Badge « À l'écran » / « Diffusion dès le … » */
+function addDays(iso, n){ const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function diffusionBadge(v){
+  if (v.date < today) return '';
+  const before = v.joursAvant === '' || v.joursAvant == null ? defaultDays : Number(v.joursAvant);
+  const start = addDays(v.date, -before);
+  if (start <= today) return '<span class="badge live">À l’écran</span>';
+  const s = new Intl.DateTimeFormat('fr-FR', { day:'numeric', month:'short' }).format(new Date(start + 'T12:00:00'));
+  return '<span class="badge soon">À l’écran dès le ' + esc(s) + '</span>';
 }
 
 /* ---------- Formulaire ---------- */
@@ -258,6 +357,7 @@ function edit(id){
   const v = visits.find(x => x.id === id); if (!v) return;
   resetForm(); editingVisit = v;
   ['id','prenom','nom','fonction','entreprise','linkedin','date','heure'].forEach(k => $(k).value = v[k] || '');
+  $('joursAvant').value = v.joursAvant === '' || v.joursAvant == null ? '' : String(v.joursAvant);
   $('consent').checked = true;
   $('photo').required = false;
   if (v.thumbUrl) { $('pPhoto').src = v.thumbUrl; $('pPhoto').style.display = 'block'; }
@@ -347,6 +447,7 @@ async function save(e){
   if (isNew && !files.photo) { toast('Ajoute la photo du visiteur', true); return; }
   const visit = {};
   ['id','prenom','nom','fonction','entreprise','linkedin','date','heure'].forEach(k => visit[k] = $(k).value.trim());
+  visit.joursAvant = $('joursAvant').value;
   visit.consentement = $('consent').checked;
   const reuse = findReusableLogo();
   if (reuse && $('reuseChk').checked) visit.reuseLogoId = reuse.logoId;
@@ -369,6 +470,79 @@ async function del(id){
   if (!confirm('Supprimer la visite de ' + v.prenom + ' ' + v.nom + ' ?\nLa fiche disparaîtra des écrans et la photo sera supprimée.')) return;
   try { await api('delete', { id }); toast('Visite supprimée'); if ($('id').value === id) resetForm(); refresh(); }
   catch(err){ toast(err.message, true); }
+}
+
+/* ---------- Apparence ---------- */
+const look = { bg: null, idleBg: null, brandLogo: null, removeBg: false, removeIdleBg: false, removeBrandLogo: false };
+function setBrand(url){
+  $('pBrand').src = url || ''; $('pBrand').style.display = url ? 'block' : 'none';
+  $('brandDel').style.display = url ? 'inline-block' : 'none';
+}
+async function pickBrand(input){
+  const f = input.files[0]; if (!f) return;
+  try {
+    const img = await loadImg(f);
+    let url = draw(img, 900, 'image/png');
+    if (url.length >= MAX_B64) url = draw(img, 600, 'image/png');
+    if (url.length >= MAX_B64) throw new Error('Logo trop lourd');
+    look.brandLogo = { data: url.split(',')[1], mimeType: 'image/png' }; look.removeBrandLogo = false; setBrand(url);
+  } catch(err){ toast(err.message, true); }
+  input.value = '';
+}
+function removeBrand(){ look.brandLogo = null; look.removeBrandLogo = true; setBrand(''); }
+function setBgBox(kind, url){
+  const box = $(kind === 'bg' ? 'bgBox' : 'idleBgBox');
+  box.style.backgroundImage = url ? 'url("' + url + '")' : '';
+  box.classList.toggle('has', !!url);
+  $(kind === 'bg' ? 'bgDel' : 'idleBgDel').style.display = url ? 'inline-block' : 'none';
+}
+async function loadLook(){
+  try {
+    const d = await api('getSettings'); const st = d.settings;
+    document.querySelectorAll('input[name=theme]').forEach(r => r.checked = r.value === st.textTheme);
+    $('accent').value = st.accent; $('showHeader').checked = st.showHeader; $('showFooter').checked = st.showFooter;
+    $('daysBefore').value = String(st.daysBefore); defaultDays = st.daysBefore; renderList();
+    $('joursAvant').options[0].textContent = 'Réglage par défaut (' + $('daysBefore').selectedOptions[0].textContent.toLowerCase() + ')';
+    setBgBox('bg', d.bg); setBgBox('idleBg', d.idleBg); setBrand(d.brandLogo);
+    look.bg = look.idleBg = look.brandLogo = null; look.removeBg = look.removeIdleBg = look.removeBrandLogo = false;
+  } catch(err){ toast(err.message, true); }
+}
+/* Recadre au format 9:16 (1080 × 1920) et compresse */
+async function readBackground(file){
+  const img = await loadImg(file);
+  const W = 1080, H = 1920, iw = img.naturalWidth, ih = img.naturalHeight;
+  const s = Math.max(W / iw, H / ih), sw = W / s, sh = H / s;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, W, H);
+  let url;
+  for (const q of [.9, .82, .74, .66, .58]) { url = c.toDataURL('image/jpeg', q); if (url.length < 1400000) break; }
+  if (url.length >= 1400000) throw new Error('Fond trop lourd, exporte-le en JPG depuis Canva');
+  if (Math.abs(iw / ih - 9 / 16) > .02) toast('Image recadrée au format vertical 9:16');
+  return { data: url.split(',')[1], mimeType: 'image/jpeg', preview: url };
+}
+async function pickBg(kind, input){
+  const f = input.files[0]; if (!f) return;
+  try { const b = await readBackground(f); look[kind] = b; look[kind === 'bg' ? 'removeBg' : 'removeIdleBg'] = false; setBgBox(kind, b.preview); }
+  catch(err){ toast(err.message, true); }
+  input.value = '';
+}
+function removeBg(kind){ look[kind] = null; look[kind === 'bg' ? 'removeBg' : 'removeIdleBg'] = true; setBgBox(kind, ''); }
+async function saveLook(){
+  const theme = (document.querySelector('input[name=theme]:checked') || {}).value || 'light';
+  $('btnLook').disabled = true; $('btnLook').textContent = 'Envoi…';
+  try {
+    await api('saveSettings', {
+      settings: { textTheme: theme, accent: $('accent').value, showHeader: $('showHeader').checked, showFooter: $('showFooter').checked,
+                  daysBefore: $('daysBefore').value, removeBg: look.removeBg, removeIdleBg: look.removeIdleBg, removeBrandLogo: look.removeBrandLogo },
+      brandLogo: look.brandLogo,
+      bg: look.bg ? { data: look.bg.data, mimeType: look.bg.mimeType } : null,
+      idleBg: look.idleBg ? { data: look.idleBg.data, mimeType: look.idleBg.mimeType } : null
+    });
+    toast('Apparence enregistrée ✓ Visible sur les écrans d’ici 3 minutes.');
+    loadLook();
+  } catch(err){ toast(err.message, true); }
+  finally { $('btnLook').disabled = false; $('btnLook').textContent = 'Enregistrer l’apparence'; }
 }
 
 /* ---------- Démarrage ---------- */
